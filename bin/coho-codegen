@@ -1,0 +1,64 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Coho\Codegen\Cli;
+use GuzzleHttp\Client;
+
+// Installed, this file is in vendor/coho-cms/delivery-sdk/bin; in a checkout, in bin.
+foreach ([$_composer_autoload_path ?? null, __DIR__ . '/../../../autoload.php', __DIR__ . '/../vendor/autoload.php'] as $autoload)
+{
+    if ($autoload !== null && is_file($autoload))
+    {
+        require $autoload;
+        break;
+    }
+}
+if (!class_exists(Cli::class))
+{
+    fwrite(STDERR, "coho-codegen: no autoloader found. Run composer install.\n");
+    exit(1);
+}
+
+$terminal = function_exists('stream_isatty') && stream_isatty(STDIN);
+$ask = static function (string $question, string $fallback): string
+{
+    fwrite(STDOUT, $question . ($fallback !== '' ? " ({$fallback})" : '') . ': ');
+    $answer = trim((string) fgets(STDIN));
+    return $answer !== '' ? $answer : $fallback;
+};
+$askSecret = static function (string $question): string
+{
+    fwrite(STDOUT, "{$question}: ");
+    // Typed without being shown, where the terminal can do that.
+    $quiet = DIRECTORY_SEPARATOR === '/' && shell_exec('stty -g 2>/dev/null') !== null;
+    if ($quiet)
+    {
+        shell_exec('stty -echo');
+    }
+    $answer = trim((string) fgets(STDIN));
+    if ($quiet)
+    {
+        shell_exec('stty echo');
+        fwrite(STDOUT, "\n");
+    }
+    return $answer;
+};
+
+$cli = new Cli(
+    cwd: (string) getcwd(),
+    environ: static fn (string $name): ?string => is_string(getenv($name)) ? getenv($name) : null,
+    out: static function (string $line): void
+    {
+        fwrite(STDOUT, "{$line}\n");
+    },
+    err: static function (string $line): void
+    {
+        fwrite(STDERR, "{$line}\n");
+    },
+    http: new Client(['timeout' => 30, 'http_errors' => false]),
+    ask: $terminal ? $ask : null,
+    askSecret: $terminal ? $askSecret : null,
+);
+exit($cli->run(array_slice($argv, 1)));

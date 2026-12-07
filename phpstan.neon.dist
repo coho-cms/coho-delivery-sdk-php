@@ -1,0 +1,8 @@
+parameters:
+    level: 6
+    paths:
+        - src
+        - tests/Codegen/Expected
+    excludePaths:
+        - src/Laravel
+    treatPhpDocTypesAsCertain: false

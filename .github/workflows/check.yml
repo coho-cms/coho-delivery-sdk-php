@@ -1,0 +1,35 @@
+name: Check
+
+# Version branches only, such as v2026.3.1: pull requests into one, and commits to one.
+on:
+  pull_request:
+    branches: ['v*']
+  push:
+    branches: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check · php${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit
+      # The generated code in tests/Codegen/Expected is analysed with the rest.
+      - run: vendor/bin/phpstan analyse --no-progress
+      - name: The generator's output is what is committed
+        run: |
+          php tests/Codegen/expected.php
+          git diff --exit-code tests/Codegen/Expected
