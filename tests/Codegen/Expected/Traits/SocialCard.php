@@ -12,6 +12,8 @@ use Coho\Delivery as Runtime;
  * Social card. A trait: fields every type with it has. Take it to accept an entry of any of them.
  *
  * @property-read ?Runtime\Asset $shareImage Share image. Accepts image/*. Null where the asset it linked is gone.
+ *
+ * @phpstan-require-extends Runtime\Entry
  */
 interface SocialCard
 {
