@@ -86,7 +86,7 @@ What a read gives you:
 - **Type inheritance as class inheritance.** A type that extends another extends its class,
   and a read of a base type returns each entry as its own type.
 - **Traits as interfaces**, so a function that takes a `Seo` takes an entry of any type
-  with the trait.
+  with the trait. PHPStan checks the fields it reads, as it does an entry's own.
 - **Singletons** by one getter: `$coho->siteSettings->get()`.
 
 Something about an entry that its type says cannot happen, such as a required field an old

@@ -9,7 +9,7 @@ namespace Coho\Delivery;
  *
  * Immutable, since a read may share one entry between every link to it.
  */
-abstract class Entry
+abstract class Entry extends Fields
 {
     public readonly string $id;
 

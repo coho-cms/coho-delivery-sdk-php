@@ -124,6 +124,21 @@ final class GenerateTest extends TestCase
         self::assertStringContainsString('$coho->contentType', $generated->warnings[0]);
     }
 
+    public function testATraitSaysWhatHasIt(): void
+    {
+        $trait = static fn (string $slug): array => ['slug' => $slug, 'name' => $slug, 'version' => '1', 'fields' => [self::field('anchor', 'text')]];
+        $model = self::model([self::field('anchor', 'text')], ['traits' => ['onEntries', 'onBoth']]);
+        $model['components'] = ['block' => ['slug' => 'block', 'name' => 'Block', 'version' => '1', 'fields' => [self::field('anchor', 'text')], 'traits' => ['onItems', 'onBoth']]];
+        $model['traits'] = array_map($trait, ['onEntries' => 'onEntries', 'onItems' => 'onItems', 'onBoth' => 'onBoth', 'onNothing' => 'onNothing']);
+
+        $generated = Generator::generate($model, 'Acme');
+
+        foreach (['OnEntries' => 'Entry', 'OnItems' => 'Item', 'OnBoth' => 'Fields', 'OnNothing' => 'Fields'] as $name => $holder)
+        {
+            self::assertStringContainsString(" * @phpstan-require-extends Runtime\\{$holder}\n */\ninterface {$name}\n", self::file($generated, "{$name}.php"));
+        }
+    }
+
     public function testTwoTypesOneClassAreRefused(): void
     {
         $model = self::model([]);
