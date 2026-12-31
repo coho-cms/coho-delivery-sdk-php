@@ -3,6 +3,7 @@ parameters:
     paths:
         - src
         - tests/Codegen/Expected
+        - tests/Codegen/ThroughTraits.php
     excludePaths:
         - src/Laravel
     treatPhpDocTypesAsCertain: false

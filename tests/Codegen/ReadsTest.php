@@ -380,6 +380,22 @@ final class ReadsTest extends TestCase
         self::assertInstanceOf(Traits\Article::class, $article);
         self::assertSame('News', $article->metaTitle);
         self::assertSame('2026-10-01T09:00:00+00:00', $article->publishedAt->format(DATE_ATOM));
+        // The same fields, read by code that knows the trait and not the type.
+        self::assertSame('News', ThroughTraits::heading($article));
+        self::assertSame('2026-10-01T09:00:00+00:00', ThroughTraits::published($article));
+        self::assertSame(['News', null], [ThroughTraits::headingOfAny($article), ThroughTraits::headingOfAny($person)]);
+    }
+
+    public function testAFieldThatAnEntryDoesNotHaveIsNotSet(): void
+    {
+        [$person] = Hydrator::hydrate(
+            ['roots' => ['p1'], 'entries' => ['p1' => ['id' => 'p1', 'slug' => 'priya', 'type' => 'person', 'fields' => ['fullName' => 'Priya Shah']]], 'unresolved' => []],
+            Traits\Coho::shape(),
+        );
+
+        self::assertInstanceOf(Traits\Person::class, $person);
+        self::assertTrue(isset($person->fullName));
+        self::assertFalse(isset($person->metaTitle));
     }
 
     public function testASingletonIsReadByItsGetterAtItsFixedSlug(): void

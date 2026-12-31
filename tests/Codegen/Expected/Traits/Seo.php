@@ -6,11 +6,15 @@ declare(strict_types=1);
 
 namespace Golden\Traits;
 
+use Coho\Delivery as Runtime;
+
 /**
  * SEO. A trait: fields every type with it has. Take it to accept an entry of any of them.
  *
  * @property-read ?string $metaTitle Meta title. Null where the locale has no translation.
  * @property-read ?string $metaDescription Meta description. Null where the locale has no translation.
+ *
+ * @phpstan-require-extends Runtime\Entry
  */
 interface Seo
 {

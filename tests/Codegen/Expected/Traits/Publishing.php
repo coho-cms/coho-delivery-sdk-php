@@ -15,6 +15,8 @@ use Coho\Delivery as Runtime;
  * @property-read Person|Runtime\Unresolved|null $author author
  * @property-read 'draft'|'live'|string|null $status status
  * @property-read ?int $priority priority
+ *
+ * @phpstan-require-extends Runtime\Entry
  */
 interface Publishing
 {

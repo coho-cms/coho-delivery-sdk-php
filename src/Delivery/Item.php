@@ -8,7 +8,7 @@ namespace Coho\Delivery;
  * The system values on every repeater item, and the base of every generated component
  * type's class: its identity, stable across edits and merges, and the component type it is.
  */
-abstract class Item
+abstract class Item extends Fields
 {
     public readonly string $id;
 

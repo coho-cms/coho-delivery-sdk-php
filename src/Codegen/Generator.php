@@ -130,7 +130,7 @@ final class Generator
         }
         foreach ($traits as $each)
         {
-            $files[] = $this->traitFile($each);
+            $files[] = $this->traitFile($each, self::holder($each['slug'], $types, $components));
         }
         return new Generated($files, $this->warnings);
     }
@@ -561,19 +561,20 @@ final class Generator
      * interface, so the trait's fields are named in its docblock, for editors and analysers;
      * each type declares them itself, as it has them, which may be tighter than the trait's.
      *
+     * PHPStan reads those only on an interface that says which class has it, so it does.
+     *
      * @param array<string, mixed> $trait
+     * @param string $holder The class that everything with the trait extends.
      */
-    private function traitFile(array $trait): GeneratedFile
+    private function traitFile(array $trait, string $holder): GeneratedFile
     {
         $name = $this->classes[$trait['slug']];
         $properties = self::properties($trait['fields'], $trait['slug']);
         $fields = [];
-        $usesRuntime = false;
         foreach ($trait['fields'] as $field)
         {
             $declared = $this->declared($trait['slug'], $field);
             $type = $declared['doc'] ?? $declared['type'];
-            $usesRuntime = $usesRuntime || str_contains($type, 'Runtime\\');
             $fields[] = " * @property-read {$type} \${$properties[$field['id']]} " . self::sentence($field['name'], self::note($field, $declared['list']));
         }
         $lines = [
@@ -583,16 +584,38 @@ final class Generator
             '',
             "namespace {$this->namespace};",
             '',
-            ...($usesRuntime ? ['use Coho\Delivery as Runtime;', ''] : []),
+            'use Coho\Delivery as Runtime;',
+            '',
             '/**',
             ' * ' . self::sentence($trait['name'], 'A trait: fields every type with it has. Take it to accept an entry of any of them.'),
             ...($fields === [] ? [] : [' *', ...$fields]),
+            ' *',
+            " * @phpstan-require-extends {$holder}",
             ' */',
             "interface {$name}",
             '{',
             '}',
         ];
         return new GeneratedFile("{$name}.php", implode("\n", $lines) . "\n");
+    }
+
+    /**
+     * What everything with a trait is: an entry, a repeater item, or either.
+     *
+     * @param list<array<string, mixed>> $types
+     * @param list<array<string, mixed>> $components
+     */
+    private static function holder(string $trait, array $types, array $components): string
+    {
+        $has = static fn (array $each): bool => in_array($trait, $each['traits'] ?? [], true);
+        $entries = array_filter($types, $has) !== [];
+        $items = array_filter($components, $has) !== [];
+        return match (true)
+        {
+            $entries && !$items => 'Runtime\Entry',
+            $items && !$entries => 'Runtime\Item',
+            default => 'Runtime\Fields',
+        };
     }
 
     /**
